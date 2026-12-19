@@ -19,7 +19,8 @@ USAGE  (uv provisions Telethon automatically; no pip/venv needed)
   Put TG_API_ID / TG_API_HASH (and optionally TG_PHONE) in .env next to the
   script, or export them in your shell (shell exports win over .env).
 
-  uv run declutter.py                          # preview only
+  uv run declutter.py --counts                 # preview only
+  uv run declutter.py --counts --only-empty    # how many empty dialogs per kind
   uv run declutter.py --limit 2 --apply        # small live test
   uv run declutter.py --apply                  # the real thing
   uv run declutter.py --what channels --apply  # only channels
@@ -538,6 +539,33 @@ def interactive_select(plan: list[PlanItem], plain: bool = False) -> list[PlanIt
         return _select_plain(plan)
 
 
+def print_counts(plan: list[PlanItem]) -> None:
+    """Summary table: dialogs per kind with action breakdown."""
+    kinds = ["private", "bot", "group", "channel", "other"]
+    rows = []
+    for kind in kinds:
+        items = [p for p in plan if p.kind == kind]
+        if not items:
+            continue
+        acts: dict[str, int] = {}
+        for p in items:
+            label = action_label(p)
+            acts[label] = acts.get(label, 0) + 1
+        actionable = sum(1 for p in items if p.action != "skip")
+        rows.append((kind, len(items), actionable,
+                     ", ".join(f"{k}: {v}" for k, v in sorted(acts.items()))))
+    if not rows:
+        print("\nNo dialogs.")
+        return
+    width = max(8, max(len(r[0]) for r in rows))
+    print(f"\n{'KIND':<{width}} {'TOTAL':>6} {'ACTIONABLE':>10}  ACTIONS")
+    print("-" * 96)
+    for kind, total, actionable, acts in rows:
+        print(f"{kind:<{width}} {total:>6} {actionable:>10}  {acts}")
+    print("-" * 96)
+    print(f"{'TOTAL':<{width}} {sum(r[1] for r in rows):>6} {sum(r[2] for r in rows):>10}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         description="Leave/delete Telegram chats, groups and channels. Dry-run unless --apply.",
@@ -559,6 +587,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--only-empty", action="store_true",
                    help="only act on dialogs with no messages of their own "
                         "(an optional service notice like 'You joined' still counts as empty)")
+    p.add_argument("--counts", action="store_true",
+                   help="print how many dialogs there are per kind/action and exit "
+                        "(no listing, no changes)")
     p.add_argument("-i", "--interactive", action="store_true",
                    help="show the chat list first and pick which dialogs to act on "
                         "(arrow keys + space, enter to confirm, then asks y/N)")
@@ -608,6 +639,11 @@ async def run(args) -> int:
         for d in dialogs
     ]
     plan.sort(key=lambda i: (i.action == "skip", i.kind, i.name.lower()))
+
+    if args.counts:
+        print_counts(plan)
+        await client.disconnect()
+        return 0
 
     if args.interactive:
         selected = interactive_select(plan, plain=args.plain)

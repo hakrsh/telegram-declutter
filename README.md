@@ -144,6 +144,7 @@ just in get left, owned ones still need `--delete-owned-channels`.
 
 | Flag | Effect |
 |---|---|
+| `--counts` | Print totals per kind (private / bot / group / channel) with action breakdown and exit — no listing, no changes. |
 | `-i`, `--interactive` | Show the chat list first and pick which dialogs to act on (arrow keys + space, Enter confirms, then asks y/N). Still a dry run unless `--apply`. |
 | `--plain` | With `-i`: numbered/range prompt instead of the arrow-key checklist. |
 | `--apply` | Actually execute. Without it: preview only. |
