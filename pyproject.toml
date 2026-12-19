@@ -1,0 +1,11 @@
+[project]
+name = "telegram-declutter"
+version = "0.1.0"
+description = "Leave/delete Telegram chats, groups and channels, dry-run first"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["telethon>=1.30"]
+
+# Not a library: uv sync just provisions the environment for declutter.py.
+[tool.uv]
+package = false

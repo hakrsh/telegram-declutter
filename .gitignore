@@ -1,0 +1,23 @@
+# Telegram session files are full account logins. Never commit them.
+*.session
+*.session-journal
+
+# Credentials (.env.example is the shareable template)
+.env
+.env.*
+!.env.example
+
+# Run artifacts
+*.log
+declutter.log
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+
+# Editor / OS
+.DS_Store
+
+# Tool runtime state (telemetry hooks, not project source)
+.github/modernize/.runtime/
